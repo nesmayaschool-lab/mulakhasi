@@ -32,12 +32,10 @@ jobs:
 
       - name: ترقية Android Gradle Plugin و Gradle
         run: |
-          if [ -f android/settings.gradle.kts ]; then
-            sed -i 's/"8\.1\.0"/"8.3.2"/' android/settings.gradle.kts
-          fi
-          if [ -f android/gradle/wrapper/gradle-wrapper.properties ]; then
-            sed -i 's#gradle-[0-9.]*-all.zip#gradle-8.4-all.zip#' android/gradle/wrapper/gradle-wrapper.properties
-          fi
+          grep -rl "8\.1\.0" android/ --include=*.kts --include=*.gradle | xargs -r sed -i 's/8\.1\.0/8.3.2/g'
+          sed -i 's#gradle-[0-9.]*-all.zip#gradle-8.4-all.zip#' android/gradle/wrapper/gradle-wrapper.properties || true
+          echo "--- نتيجة الترقية ---"
+          grep -rn "8\.3\.2" android/ --include=*.kts --include=*.gradle || echo "لم يُعثر على 8.3.2"
 
       - name: إضافة الأذونات وإعلان AdMob إلى AndroidManifest
         run: |
