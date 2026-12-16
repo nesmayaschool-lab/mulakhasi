@@ -27,6 +27,7 @@ jobs:
           if [ ! -d android ]; then
             flutter create --platform android --org com.example --project-name study_app .
           fi
+          rm -f test/widget_test.dart
 
       - name: إضافة الأذونات وإعلان AdMob إلى AndroidManifest
         run: |
