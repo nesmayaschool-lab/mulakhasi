@@ -37,6 +37,16 @@ jobs:
           echo "--- نتيجة الترقية ---"
           grep -rn "8\.3\.2" android/ --include=*.kts --include=*.gradle || echo "لم يُعثر على 8.3.2"
 
+      - name: رفع minSdk إلى 23 لمكتبة الإعلانات
+        run: |
+          for f in android/app/build.gradle android/app/build.gradle.kts; do
+            if [ -f "$f" ]; then
+              sed -i -E 's/minSdk(Version)? *=? *flutter\.minSdkVersion/minSdk = 23/; s/minSdk(Version)? *=? *21/minSdk = 23/' "$f"
+              echo "--- $f ---"
+              grep -n "minSdk" "$f"
+            fi
+          done
+
       - name: إضافة الأذونات وإعلان AdMob إلى AndroidManifest
         run: |
           python3 - <<'PY'
