@@ -47,6 +47,11 @@ jobs:
             fi
           done
 
+      - name: رفع إصدار Kotlin إلى 2.1.0
+        run: |
+          grep -rl "1\.8\.0" android/ --include=*.kts --include=*.gradle | xargs -r sed -i 's/kotlin_version = .1\.8\.0./kotlin_version = "2.1.0"/g; s/kotlin_version *= *"1\.8\.0"/kotlin_version = "2.1.0"/g; s/version "1\.8\.0"/version "2.1.0"/g'
+          grep -rn "kotlin" android/ --include=*.kts --include=*.gradle | grep -i "version" || echo "لم يُعثر على سطر إصدار Kotlin"
+
       - name: إضافة الأذونات وإعلان AdMob إلى AndroidManifest
         run: |
           python3 - <<'PY'
