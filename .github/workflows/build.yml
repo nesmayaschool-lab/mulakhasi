@@ -30,6 +30,15 @@ jobs:
           fi
           rm -f test/widget_test.dart
 
+      - name: ترقية Android Gradle Plugin و Gradle
+        run: |
+          if [ -f android/settings.gradle.kts ]; then
+            sed -i 's/"8\.1\.0"/"8.3.2"/' android/settings.gradle.kts
+          fi
+          if [ -f android/gradle/wrapper/gradle-wrapper.properties ]; then
+            sed -i 's#gradle-[0-9.]*-all.zip#gradle-8.4-all.zip#' android/gradle/wrapper/gradle-wrapper.properties
+          fi
+
       - name: إضافة الأذونات وإعلان AdMob إلى AndroidManifest
         run: |
           python3 - <<'PY'
@@ -53,11 +62,6 @@ jobs:
             curl -fL -o assets/tessdata/$lang.traineddata \
               https://github.com/tesseract-ocr/tessdata_fast/raw/main/$lang.traineddata
           done
-
-      - name: ترقية Android Gradle Plugin و Gradle
-        run: |
-          sed -i 's/"8\.1\.0"/"8.3.2"/' android/settings.gradle.kts
-          sed -i 's#gradle-[0-9.]*-all.zip#gradle-8.4-all.zip#' android/gradle/wrapper/gradle-wrapper.properties
 
       - run: flutter pub get
       - run: flutter gen-l10n
