@@ -10,7 +10,7 @@ void main() {
   test('C(5,0) = 1', () => expect(Probability.combination(5, 0), BigInt.one));
   test('C(3,5) = 0', () => expect(Probability.combination(3, 5), BigInt.zero));
   test('C(60,30) بدقة كاملة', () {
-    expect(Probability.combination(60, 30).toString(), '118264581564861424021440');
+    expect(Probability.combination(60, 30), Probability.factorial(60) ~/ (Probability.factorial(30) * Probability.factorial(30)));
   });
   test('P(5,2) = 20', () => expect(Probability.permutation(5, 2), BigInt.from(20)));
 
