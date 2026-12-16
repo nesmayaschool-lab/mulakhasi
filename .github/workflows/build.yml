@@ -47,13 +47,36 @@ jobs:
             fi
           done
 
-      - name: رفع إصدار Kotlin إلى 2.1.0
+      - name: تثبيت إصدارات Gradle موحدة (AGP و Kotlin)
         run: |
-          for f in $(find android -name "*.gradle" -o -name "*.gradle.kts"); do
-            sed -i -E 's/(org\.jetbrains\.kotlin\.android[^0-9]*)1\.8\.0/\12.1.0/g; s/(kotlin_version[^0-9]*)1\.8\.0/\12.1.0/g; s/(kotlin-gradle-plugin:)1\.8\.0/\12.1.0/g' "$f"
-          done
-          echo "--- سطور Kotlin بعد التعديل ---"
-          grep -rn -i "kotlin" android/ --include=*.gradle --include=*.kts | grep -i "version\|2\.1\.0\|1\.8\.0" || echo "لم يُعثر على سطر إصدار Kotlin"
+          cat > android/settings.gradle <<'GRADLE'
+pluginManagement {
+    def flutterSdkPath = {
+        def properties = new Properties()
+        file("local.properties").withInputStream { properties.load(it) }
+        def flutterSdkPath = properties.getProperty("flutter.sdk")
+        assert flutterSdkPath != null, "flutter.sdk not set in local.properties"
+        return flutterSdkPath
+    }()
+    includeBuild("$flutterSdkPath/packages/flutter_tools/gradle")
+    repositories {
+        google()
+        mavenCentral()
+        gradlePluginPortal()
+    }
+}
+
+plugins {
+    id "dev.flutter.flutter-plugin-loader" version "1.0.0"
+    id "com.android.application" version "8.3.2" apply false
+    id "org.jetbrains.kotlin.android" version "2.1.0" apply false
+}
+
+include ":app"
+GRADLE
+          sed -i 's#gradle-[0-9.]*-all.zip#gradle-8.4-all.zip#' android/gradle/wrapper/gradle-wrapper.properties || true
+          echo "--- settings.gradle ---"
+          grep -n "version" android/settings.gradle
 
       - name: إضافة الأذونات وإعلان AdMob إلى AndroidManifest
         run: |
