@@ -27,7 +27,7 @@ workflows:
       - name: Pin Gradle, AGP, Kotlin and minSdk
         script: |
           cp ci/settings.gradle android/settings.gradle
-          sed -i 's#gradle-[0-9.]*-all.zip#gradle-8.7-all.zip#' android/gradle/wrapper/gradle-wrapper.properties
+          sed -i 's#gradle-[0-9.]*-all.zip#gradle-9.1-all.zip#' android/gradle/wrapper/gradle-wrapper.properties
           sed -i 's/minSdk = flutter.minSdkVersion/minSdk = 23/' android/app/build.gradle.kts
           cat ci/no_minify.gradle.kts >> android/app/build.gradle.kts
       - name: Add Android permissions and AdMob ID
