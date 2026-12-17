@@ -70,6 +70,14 @@ jobs:
             cat ci/disable_r8.gradle.kts >> android/app/build.gradle.kts
           fi
 
+      - name: تعطيل التصغير في بناء الإصدار
+        run: |
+          if [ -f android/app/build.gradle.kts ]; then
+            cat ci/no_minify.gradle.kts >> android/app/build.gradle.kts
+            echo "--- آخر أسطر build.gradle.kts ---"
+            tail -n 10 android/app/build.gradle.kts
+          fi
+
       - name: إضافة الأذونات وإعلان AdMob إلى AndroidManifest
         run: |
           python3 - <<'PY'
