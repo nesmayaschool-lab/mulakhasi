@@ -56,19 +56,8 @@ jobs:
       - name: إيقاف تصغير الكود (R8) لتفادي تعارض Kotlin
         run: |
           if [ -f android/app/build.gradle.kts ]; then
-            cat >> android/app/build.gradle.kts <<'KTS'
-
-android.applicationVariants.all { variant ->
-    variant.assembleProvider.configure { }
-}
-tasks.whenTaskAdded {
-    if (name.startsWith("minifyReleaseWithR8")) {
-        enabled = false
-    }
-}
-KTS
-            echo "--- build.gradle.kts (آخر الأسطر) ---"
-            tail -n 12 android/app/build.gradle.kts
+            cat ci/disable_r8.gradle.kts >> android/app/build.gradle.kts
+            tail -n 8 android/app/build.gradle.kts
           else
             echo "لم يُعثر على build.gradle.kts"
             ls android/app/
