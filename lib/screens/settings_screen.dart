@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import '../core/app_settings.dart';
 import '../l10n/app_localizations.dart';
 import '../services/pro_service.dart';
@@ -30,6 +31,14 @@ class SettingsScreen extends StatelessWidget {
             onChanged: (v) {
               if (v != null) s.setLang(v);
             },
+          ),
+          const SizedBox(height: 8),
+          ListTile(
+            leading: const Icon(Icons.translate),
+            title: const Text('اللغات والأصوات'),
+            subtitle: const Text('تحميل لغات التعرف الضوئي وتجربة الصوت'),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => context.push('/settings/languages'),
           ),
           const Divider(height: 40),
           if (s.isPro)
