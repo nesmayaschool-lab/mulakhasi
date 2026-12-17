@@ -53,6 +53,15 @@ jobs:
           sed -i 's#gradle-[0-9.]*-all.zip#gradle-8.4-all.zip#' android/gradle/wrapper/gradle-wrapper.properties || true
           grep -n "version" android/settings.gradle
 
+      - name: إيقاف تصغير الكود (R8) لتفادي تعارض Kotlin
+        run: |
+          for f in android/app/build.gradle android/app/build.gradle.kts; do
+            [ -f "$f" ] || continue
+            sed -i -E 's/(isMinifyEnabled|minifyEnabled) *(true|=true)/\1 false/g; s/isMinifyEnabled *= *true/isMinifyEnabled = false/g' "$f"
+            echo "--- $f ---"
+            grep -n -i "minify" "$f" || echo "لا يوجد سطر minify"
+          done
+
       - name: إضافة الأذونات وإعلان AdMob إلى AndroidManifest
         run: |
           python3 - <<'PY'
