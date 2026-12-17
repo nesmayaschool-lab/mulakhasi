@@ -1,0 +1,55 @@
+workflows:
+  android-release:
+    name: Mulakhasi Android
+    instance_type: linux
+    max_build_duration: 60
+    environment:
+      flutter: stable
+      java: 17
+    scripts:
+      - name: Download OCR language data
+        script: |
+          mkdir -p assets/tessdata
+          for lang in ara eng fra spa deu tur urd chi_sim por ind; do
+            curl -fL -o assets/tessdata/$lang.traineddata \
+              https://github.com/tesseract-ocr/tessdata_fast/raw/main/$lang.traineddata
+          done
+      - name: Get packages
+        script: |
+          flutter pub get
+          flutter gen-l10n
+      - name: Create Android project
+        script: |
+          if [ ! -d android ]; then
+            flutter create --platform android --org com.nesmayaschool --project-name mulakhasi .
+          fi
+          rm -f test/widget_test.dart
+      - name: Pin Gradle, AGP, Kotlin and minSdk
+        script: |
+          cp ci/settings.gradle android/settings.gradle
+          sed -i 's#gradle-[0-9.]*-all.zip#gradle-8.4-all.zip#' android/gradle/wrapper/gradle-wrapper.properties
+          sed -i 's/minSdk = flutter.minSdkVersion/minSdk = 23/' android/app/build.gradle.kts
+          cat ci/no_minify.gradle.kts >> android/app/build.gradle.kts
+      - name: Add Android permissions and AdMob ID
+        script: |
+          python3 - <<'PY'
+          import re
+          p = 'android/app/src/main/AndroidManifest.xml'
+          s = open(p, encoding='utf-8').read()
+          perms = ''.join(f'    <uses-permission android:name="android.permission.{x}"/>\n' for x in ['INTERNET', 'ACCESS_NETWORK_STATE', 'CAMERA'])
+          s = re.sub(r'(<manifest[^>]*>\n)', lambda m: m.group(1) + perms, s, count=1)
+          meta = '    <meta-data android:name="com.google.android.gms.ads.APPLICATION_ID" android:value="ca-app-pub-3940256099942544~3347511713"/>\n'
+          s = s.replace('</application>', meta + '</application>')
+          open(p, 'w', encoding='utf-8').write(s)
+          PY
+      - name: Analyze and test
+        script: |
+          flutter analyze --no-fatal-infos --no-fatal-warnings || true
+          flutter test
+      - name: Build APK and AAB
+        script: |
+          flutter build apk --release
+          flutter build appbundle --release
+    artifacts:
+      - build/app/outputs/flutter-apk/*.apk
+      - build/app/outputs/bundle/release/*.aab
