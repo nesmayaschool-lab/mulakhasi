@@ -13,9 +13,11 @@ void expectDerivative(String src, double x0) {
 void expectAntiderivative(String src, double x0) {
   final e = ExprParser.parse(src);
   final f = integrate(e, 'x');
-  expect(f, isNotNull, reason: 'لا يوجد تكامل لـ $src');
+  if (f == null) {
+    fail('لا يوجد تكامل لـ $src');
+  }
   const h = 1e-6;
-  final dF = (evalExpr(f!, {'x': x0 + h}) - evalExpr(f, {'x': x0 - h})) / (2 * h);
+  final dF = (evalExpr(f, {'x': x0 + h}) - evalExpr(f, {'x': x0 - h})) / (2 * h);
   expect(dF, closeTo(evalExpr(e, {'x': x0}), 1e-4), reason: '$src at $x0');
 }
 
