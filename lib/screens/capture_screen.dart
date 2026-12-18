@@ -1,6 +1,7 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
-import 'package:flutter_tesseract_ocr/flutter_tesseract_ocr.dart';
+import 'package:tesseract_ocr/tesseract_ocr.dart';
+import 'package:tesseract_ocr/ocr_engine_config.dart';
 import 'package:image_picker/image_picker.dart';
 
 /// شاشة اختبار القراءة: تعرض النص الخام كما يقرؤه المحرك الأصلي
@@ -62,10 +63,13 @@ class _CaptureScreenState extends State<CaptureScreen> {
     return first;
   }
 
-  Future<String> _ocr(String path, String pack) => FlutterTesseractOcr.extractText(
+  Future<String> _ocr(String path, String pack) => TesseractOcr.extractText(
         path,
-        language: pack,
-        args: {'psm': '6', 'preserve_interword_spaces': '1'},
+        config: OCRConfig(
+          language: pack,
+          engine: OCREngine.tesseract,
+          options: {'preserve_interword_spaces': '1', 'tessedit_pageseg_mode': '6'},
+        ),
       );
 
   bool _isLatin(String t) {
