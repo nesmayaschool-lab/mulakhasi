@@ -1,14 +1,9 @@
+import 'dart:io';
 import 'package:flutter/material.dart';
-import 'package:flutter_svg/flutter_svg.dart';
+import 'package:flutter_tesseract_ocr/flutter_tesseract_ocr.dart';
 import 'package:image_picker/image_picker.dart';
-import '../core/illustrator.dart';
-import '../core/language_detect.dart';
-import '../core/qa_generator.dart';
-import '../core/summarizer.dart';
-import '../data/study_db.dart';
-import '../l10n/app_localizations.dart';
-import '../services/ads.dart';
 
+/// شاشة اختبار القراءة: تعرض النص الخام كما يقرؤه المحرك الأصلي
 class CaptureScreen extends StatefulWidget {
   const CaptureScreen({super.key});
 
@@ -17,62 +12,143 @@ class CaptureScreen extends StatefulWidget {
 }
 
 class _CaptureScreenState extends State<CaptureScreen> {
+  String? _imagePath;
+  String _text = '';
+  String _info = 'صوّر صفحة أو اختر صورة لتبدأ';
   bool _busy = false;
-  List<QA> _result = [];
+  double _fontSize = 18;
+  String _lang = 'auto';
 
-  Future<void> _capture() async {
-    final file = await ImagePicker()
-        .pickImage(source: ImageSource.camera, imageQuality: 90);
-    if (file == null) return;
+  static const Map<String, String> _langs = {
+    'auto': 'تلقائي (اكتشاف اللغة)',
+    'ara': 'العربية',
+    'eng': 'English',
+    'fra': 'Français',
+    'spa': 'Español',
+    'deu': 'Deutsch',
+    'tur': 'Türkçe',
+    'por': 'Português',
+    'ind': 'Bahasa Indonesia',
+    'urd': 'اردو',
+  };
 
-    setState(() => _busy = true);
-    final res = await OcrService.run(file.path);
-    final top = Summarizer.topSentences(res.text, count: 6);
-    final qas = QAGenerator.generate(top);
-    if (qas.isNotEmpty) {
-      await StudyDb.saveCards(
-        '${DateTime.now().toString().substring(0, 16)} [${res.lang}]',
-        res.lang,
-        qas,
-      );
-      Ads.onActionCompleted();
-    }
-    if (!mounted) return;
+  Future<void> _pick(ImageSource src) async {
+    final f = await ImagePicker().pickImage(source: src, imageQuality: 100);
+    if (f == null) return;
     setState(() {
-      _busy = false;
-      _result = qas;
+      _imagePath = f.path;
+      _busy = true;
+      _text = '';
+      _info = 'جارٍ القراءة...';
     });
+    try {
+      final text = await _read(f.path);
+      setState(() {
+        _text = text;
+        _info = text.trim().isEmpty ? 'لم يُقرأ أي نص' : 'تمت القراءة (${text.length} حرفاً)';
+      });
+    } catch (e) {
+      setState(() => _info = 'حدث خطأ: $e');
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  /// في الوضع التلقائي نقرأ بالعربية أولاً، فإن كان النص لاتينياً نعيد القراءة بالإنجليزية
+  Future<String> _read(String path) async {
+    if (_lang != 'auto') return _ocr(path, _lang);
+    final first = await _ocr(path, 'ara');
+    if (_isLatin(first)) return _ocr(path, 'eng');
+    return first;
+  }
+
+  Future<String> _ocr(String path, String pack) => FlutterTesseractOcr.extractText(
+        path,
+        language: pack,
+        args: {'psm': '6', 'preserve_interword_spaces': '1'},
+      );
+
+  bool _isLatin(String t) {
+    final ar = RegExp(r'[\u0600-\u06FF]').allMatches(t).length;
+    final la = RegExp(r'[A-Za-z]').allMatches(t).length;
+    return la > ar;
   }
 
   @override
   Widget build(BuildContext context) {
-    final l = AppLocalizations.of(context)!;
     return Scaffold(
-      appBar: AppBar(title: Text(l.modeCapture)),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: _busy ? null : _capture,
-        icon: const Icon(Icons.camera_alt),
-        label: Text(l.startNow),
-      ),
-      body: _busy
-          ? const Center(child: CircularProgressIndicator())
-          : _result.isEmpty
-              ? Center(child: Text(l.modeCaptureDesc, textAlign: TextAlign.center))
-              : ListView(
-                  padding: const EdgeInsets.all(16),
-                  children: [
-                    for (final qa in _result) ...[
-                      Text(qa.question,
-                          style: const TextStyle(
-                              fontSize: 17, fontWeight: FontWeight.bold)),
-                      const SizedBox(height: 8),
-                      SvgPicture.string(Illustrator.build(qa)),
-                      const SizedBox(height: 8),
-                      Text('${l.answerLabel} ${qa.answer}'),
-                      const Divider(height: 32),
-                    ],
-                  ],
+      appBar: AppBar(title: const Text('قراءة الصفحة (اختبار)')),
+      body: ListView(
+        padding: const EdgeInsets.all(12),
+        children: [
+          DropdownButton<String>(
+            isExpanded: true,
+            value: _lang,
+            items: [
+              for (final e in _langs.entries)
+                DropdownMenuItem(value: e.key, child: Text(e.value)),
+            ],
+            onChanged: (v) {
+              if (v != null) setState(() => _lang = v);
+            },
+          ),
+          const SizedBox(height: 8),
+          Row(
+            children: [
+              Expanded(
+                child: FilledButton.icon(
+                  onPressed: _busy ? null : () => _pick(ImageSource.camera),
+                  icon: const Icon(Icons.camera_alt),
+                  label: const Text('صوّر'),
                 ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: OutlinedButton.icon(
+                  onPressed: _busy ? null : () => _pick(ImageSource.gallery),
+                  icon: const Icon(Icons.photo),
+                  label: const Text('اختر صورة'),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Text(_info),
+          if (_busy) const LinearProgressIndicator(),
+          if (_imagePath != null) ...[
+            const SizedBox(height: 8),
+            const Text('اضغط الصورة بإصبعين للتكبير', style: TextStyle(color: Colors.grey)),
+            SizedBox(
+              height: 320,
+              child: InteractiveViewer(
+                minScale: 1,
+                maxScale: 5,
+                child: Image.file(File(_imagePath!), fit: BoxFit.contain),
+              ),
+            ),
+          ],
+          Row(
+            children: [
+              const Text('حجم الخط'),
+              IconButton(
+                tooltip: 'تصغير',
+                onPressed: () => setState(() => _fontSize = (_fontSize - 2).clamp(12.0, 32.0).toDouble()),
+                icon: const Icon(Icons.remove),
+              ),
+              IconButton(
+                tooltip: 'تكبير',
+                onPressed: () => setState(() => _fontSize = (_fontSize + 2).clamp(12.0, 32.0).toDouble()),
+                icon: const Icon(Icons.add),
+              ),
+            ],
+          ),
+          const Divider(),
+          SelectableText(
+            _text,
+            style: TextStyle(fontSize: _fontSize, height: 2.0, letterSpacing: 0.5),
+          ),
+        ],
+      ),
     );
   }
 }
