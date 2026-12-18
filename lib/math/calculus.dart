@@ -340,6 +340,7 @@ _Lin? _linear(Expr e, String x) {
 /// يعيد F(x) حيث F' = e، أو null إن لم تكن الصيغة مدعومة
 Expr? integrate(Expr e, String x) {
   if (!hasVar(e, x)) return mul(e, Var(x));
+  if (e is Var) return div(pw(e, nm(2)), nm(2));
 
   if (e is Neg) {
     final r = integrate(e.a, x);
