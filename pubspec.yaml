@@ -35,3 +35,4 @@ flutter:
   generate: true
   assets:
     - assets/tessdata/
+    - assets/tessdata_config.json
