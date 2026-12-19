@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:tesseract_ocr/tesseract_ocr.dart';
 import 'package:tesseract_ocr/ocr_engine_config.dart';
 import 'package:image_picker/image_picker.dart';
+import 'compare_screen.dart';
 import 'package:image/image.dart' as img;
 import 'package:path_provider/path_provider.dart';
 
@@ -101,7 +102,18 @@ class _CaptureScreenState extends State<CaptureScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('قراءة الصفحة (اختبار)')),
+      appBar: AppBar(
+        title: const Text('قراءة الصفحة (اختبار)'),
+        actions: [
+          IconButton(
+            tooltip: 'مقارنة المحركين',
+            icon: const Icon(Icons.compare),
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute(builder: (_) => const CompareScreen()),
+            ),
+          ),
+        ],
+      ),
       body: ListView(
         padding: const EdgeInsets.all(12),
         children: [
