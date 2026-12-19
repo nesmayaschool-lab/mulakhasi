@@ -7,6 +7,7 @@ environment:
   sdk: '>=3.0.0 <4.0.0'
 
 dependencies:
+  google_mlkit_text_recognition: ^0.14.0
   image: ^4.2.0
   tesseract_ocr: ^0.6.0
   http: ^1.2.2
