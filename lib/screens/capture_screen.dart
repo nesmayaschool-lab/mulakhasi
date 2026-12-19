@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import 'package:tesseract_ocr/tesseract_ocr.dart';
 import 'package:tesseract_ocr/ocr_engine_config.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:image/image.dart' as img;
+import 'package:path_provider/path_provider.dart';
 
 /// شاشة اختبار القراءة: تعرض النص الخام كما يقرؤه المحرك الأصلي
 class CaptureScreen extends StatefulWidget {
@@ -18,7 +20,7 @@ class _CaptureScreenState extends State<CaptureScreen> {
   String _info = 'صوّر صفحة أو اختر صورة لتبدأ';
   bool _busy = false;
   double _fontSize = 18;
-  String _lang = 'auto';
+  String _lang = 'ara';
 
   static const Map<String, String> _langs = {
     'auto': 'تلقائي (اكتشاف اللغة)',
@@ -43,7 +45,7 @@ class _CaptureScreenState extends State<CaptureScreen> {
       _info = 'جارٍ القراءة...';
     });
     try {
-      final text = await _read(f.path);
+      final text = await _read(await _prepare(f.path));
       setState(() {
         _text = text;
         _info = text.trim().isEmpty ? 'لم يُقرأ أي نص' : 'تمت القراءة (${text.length} حرفاً)';
@@ -52,6 +54,24 @@ class _CaptureScreenState extends State<CaptureScreen> {
       setState(() => _info = 'حدث خطأ: $e');
     } finally {
       if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  /// تحويل الصورة إلى أبيض وأسود مع رفع التباين، وتصغيرها إن كانت كبيرة لتسريع القراءة
+  Future<String> _prepare(String path) async {
+    try {
+      final bytes = await File(path).readAsBytes();
+      final decoded = img.decodeImage(bytes);
+      if (decoded == null) return path;
+      var out = img.grayscale(decoded);
+      out = img.adjustColor(out, contrast: 1.4);
+      if (out.width > 2000) out = img.copyResize(out, width: 2000);
+      final dir = await getTemporaryDirectory();
+      final file = File('${dir.path}/prepared_${DateTime.now().millisecondsSinceEpoch}.jpg');
+      await file.writeAsBytes(img.encodeJpg(out, quality: 92));
+      return file.path;
+    } catch (_) {
+      return path;
     }
   }
 
